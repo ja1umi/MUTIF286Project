@@ -1,0 +1,33 @@
+GAL22V10
+adecode286lo	; Address decoder (lower 16-bits)
+
+nWR    MREQ    A15     A14     A13    A12	 A11    A10    A9     A8     A7		GND
+A6     A5      A4      A3      A2     A1	 MBINT	nCESHM nCEROM ROMTST SHMTST VCC
+
+; Shared RAM : 0x00_0000 - 0x00_"1"FFF (4kB * 2)
+; Note: MREQ is an active HIGH input. If LOW, an I/O cycle is in progress.
+; If HIGH, an memory cycle is in progress.
+;/nCESHM = /SHMTST * /A15 * /A14 * /A13 * /A12 * MREQ
+/nCESHM = SHMTST * /A15 * /A14 * /A13 * MREQ
+
+; ROM : 0x0F_"0"000 - 0x0F_FFFF (32kB * 2)
+;/nCEROM = ROMTST * A15 * A14 * A13 * A12 * MREQ
+/nCEROM = ROMTST * A15 * A14 * A13 * A12 * MREQ
+
+;; RAM : 0x00_0"2"000 - 0x"0E_FFFF", 0x10_0000 - 0xFE_FFFF
+;/nCERAM = nCESHM * nCEROM * MREQ
+
+; Mail Box : 0x00_0042
+; MBINT active _high_ signal and it is cleared when a write is made to 0x00_0044
+; (data[0])
+;; other than Mail Box byte (0x00_0042) in shared memory at the rising edige of nWR.
+;; Assumes nMBINT pin is pulled up externally.
+;;nMBINT.R = /nCESHM *  A11 +  A10 +  A9 +  A8 +  A7 + /A6 +  A5 +  A4 +  A3 +  A2 + /A1
+MBINT.R  = /nCESHM * /A12 * /A11 * /A10 * /A9 * /A8 * /A7 * A6  * /A5 * /A4 * /A3 * /A2 *  A1
+;;;AR		 = /nCESHM * /A11 * /A10 * /A9 * /A8 * /A7 * A6  * /A5 * /A4 * /A3 * /A2 *  A1 * /nWR
+;;AR		 = /nCESHM * /A11 * /A10 * /A9 * /A8 * /A7 *  A6 * /A5 * /A4 * /A3 *  A2 * /A1 * /nWR
+;SP		 = /nCESHM * /A11 * /A10 * /A9 * /A8 * /A7 *  A6 * /A5 * /A4 * /A3 *  A2 * /A1
+
+DESCRIPTION
+
+These equations are used for implementing the address decoder for 80286 CPU Board

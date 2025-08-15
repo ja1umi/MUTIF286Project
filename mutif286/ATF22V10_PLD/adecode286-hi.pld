@@ -1,0 +1,38 @@
+GAL22V10
+adecode286hi	; Address decoder (higher (upper) 8-bits)
+
+CP  MREQ  A23  A22  A21  A20	A19     A18    A17    A16    IORSEL	GND
+MR  NC    DO   D15  DI   ROMMAP	SHMTST	nCESHM ROMTST nCEROM nCERAM VCC
+
+; Generate the select signal for 74HC157 to remap the ROM address from 0xFx_xxx to 0x0x_0000
+/ROMMAP = A23 * A22 * A21 * A20
+
+; Access to the shared RAM (0x00_0000 - 0x00_"1"FFF)? (4kB * 2)
+SHMTST = /A23 * /A22 * /A21 * /A20 * /A19 * /A18 * /A17 * /A16
+
+; Access to the ROM (0x0F_"0"000 - 0x0F_FFFF)? (32kB * 2)
+ROMTST = A19 * A18 * A17 * A16
+
+; RAM : 0x00_"2"000 - 0x"0E_FFFF", 0x10_0000 - 0x"FE_FFFF"
+; Note: MREQ is an active HIGH input. If LOW, an I/O cycle is in progress.
+; If HIGH, a memory cycle is in progress.
+/nCERAM = nCESHM * nCEROM * MREQ
+
+; Pin STB (Strobe) goes LOW when a memory cycle is in progress and Shared RAM is selected.
+; Pin STB should be connected to pin CP externally.
+;;STB = /MREQ + nCESHM
+;/STB = MREQ * /IOWSEL
+
+; Pin DI (Digital In) is read and written to pin D15 when pin DEVSEL is LOW (active LOW).
+D15.T = DI
+D15.E = /IORSEL
+
+; Pin DO (Digital Out) is toggled at the rising edge of CP
+DO.R = /DO
+
+; MR: Master Reset (active high)
+AR = MR
+
+DESCRIPTION
+
+These equations are used for implementing the address decoder for 80286 CPU Board
